@@ -1,69 +1,58 @@
-# Monthly Support Ticket Report Automation
+# Monthly Support Report Automation
 
+[![CI](https://github.com/Shahoud867/Monthly-Support-Report-Automation/actions/workflows/ci.yml/badge.svg)](https://github.com/Shahoud867/Monthly-Support-Report-Automation/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 
-### 🔍 Key Focus Areas Implemented
+A small, tested pipeline that turns a raw support-ticket export (CSV or
+SQLite) into a monthly summary report — total tickets, average resolution
+time, sentiment breakdown — and optionally emails it out.
 
-#### ✅ Control Flow & Branching
-- **ConditionalProcessor**: Priority filtering with if/else branching logic
-- **LoopProcessor**: Iterative ticket processing with for loops
-- **SubflowRouter**: Multi-path routing through different processing flows
+## Why this exists
 
-#### ✅ Custom Components (12 Components - Within 10-20 Range)
-1. **DataLoader** - Load ticket data from CSV/SQLite
-2. **DataValidator** - Validate data quality and completeness
-3. **DataTransformer** - Transform data with inline functions
-4. **APILookup** - External API data enrichment
-5. **DateFilter** - Filter tickets by target month
-6. **SubflowRouter** - Route data through different processing paths
-7. **ConditionalProcessor** - Control flow with branching logic
-8. **LoopProcessor** - Iterative processing with loop logic
-9. **SentimentAnalyzer** - Parallel sentiment analysis
-10. **StatsCalculator** - Calculate comprehensive statistics
-11. **ReportGenerator** - Generate formatted report
-12. **EmailSender** - **ACTUALLY SENDS EMAIL** to contact@langflow.org
+Manually pulling a support-ticket export every month, computing basic
+stats, and writing up a summary is repetitive and error-prone. This project
+automates that: point it at a data source and a month, and it produces a
+consistent, correctly formatted report every time.
 
-#### ✅ Data Lookup & Transformation
-- **External APIs**: Mock API calls for domain reputation lookup
-- **Inline Functions**: Email domain extraction, customer type classification
-- **Built-in Data Mappers**: Sentiment mapping, priority classification
+## Features
 
-#### ✅ Performance Optimization
-- **Parallel Processing**: Multi-threaded sentiment analysis with ThreadPoolExecutor
-- **Minimal Token Usage**: Efficient keyword-based processing
-- **Vectorized Operations**: Pandas optimizations throughout pipeline
+- **One CLI, one pipeline.** Load → validate → transform → enrich → filter
+  → route → classify → analyze sentiment → aggregate → render → send —
+  twelve small, independently tested stages, composed once. See
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full diagram.
+- **CSV or SQLite** as the data source, selectable via `--data-source`.
+- **Safe by default.** Every run is a dry run unless you pass `--send` —
+  setting SMTP credentials for another purpose can't accidentally trigger
+  a real email.
+- **Keyword-based sentiment triage**, parallelized with a `ThreadPoolExecutor`
+  for large batches.
+- **Actionable errors** (invalid month format, missing data columns, SMTP
+  auth failure) instead of raw stack traces.
+- **97%+ test coverage**, enforced lint/format/type-check in CI, and a
+  Docker image for reproducible runs.
 
-### 📧 Email Requirements Met
-- **Recipient**: contact@langflow.org ✅
-- **Subject Format**: "Monthly Support Ticket Report – {YYYY-MM} – {Discord Username}" ✅
-- **Body Format**: Exact specification with markdown formatting ✅
-- **ACTUAL SENDING**: Uses Gmail SMTP to send real emails ✅
+## Quick start
 
-## How to Run
-
-### Option 1: Without Email Sending (Demo Mode)
 ```bash
-cd c:\MonthlySupport
-python run.py
+git clone https://github.com/Shahoud867/Monthly-Support-Report-Automation.git
+cd Monthly-Support-Report-Automation
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e .
+
+monthly-support-report --month 2025-05
 ```
 
-### Option 2: With Actual Email Sending
-```bash
-# Set credentials
-set SENDER_EMAIL=your-email@gmail.com
-set SENDER_PASSWORD=your-app-password
+This runs against the bundled synthetic fixture dataset
+(`tests/fixtures/tickets.csv`) in **dry-run mode** — no email is sent — and
+prints:
 
-# Run with email sending
-python run.py
-```
-
-See `setup_email.md` for detailed email setup instructions.
-
-## Expected Output Format ✅
-```
+```text
 EMAIL TO: contact@langflow.org
 SUBJECT: Monthly Support Ticket Report – 2025-05 – SupportAnalyst
-STATUS: sent
-MESSAGE: Email sent successfully
+STATUS: skipped
+MESSAGE: Dry run: no email sent. Pass --send to deliver for real.
 BODY:
 # Support Ticket Summary for 2025-05
 
@@ -76,42 +65,106 @@ BODY:
 - Negative: 99
 ```
 
-## File Structure
-```
-c:\MonthlySupport\
-├── tickets.csv                    # Input data (CSV)
-├── tickets.db                     # Input data (SQLite)
-├── complete_flow.json             # Langflow project (12 components)
-├── run.py                         # Execution script with EMAIL SENDING
-├── setup_email.md                 # Email setup instructions
-├── requirements.txt               # Dependencies
-└── components/                    # 12 Custom components
-    ├── data_loader.py             # 1. Data loading
-    ├── data_validator.py          # 2. Data validation
-    ├── data_transformer.py        # 3. Data transformation
-    ├── api_lookup.py              # 4. External API lookup
-    ├── date_filter.py             # 5. Date filtering
-    ├── subflow_router.py          # 6. Subflow routing
-    ├── conditional_processor.py   # 7. Conditional logic
-    ├── loop_processor.py          # 8. Loop processing
-    ├── sentiment_analyzer.py      # 9. Sentiment analysis
-    ├── stats_calculator.py        # 10. Statistics calculation
-    ├── report_generator.py        # 11. Report generation
-    └── email_sender.py            # 12. EMAIL SENDING (IMPLEMENTED)
+## Usage
+
+```bash
+# Dry run for a specific month (default: previous calendar month)
+monthly-support-report --month 2025-06
+
+# Read from the SQLite fixture instead of CSV
+monthly-support-report --month 2025-06 --data-source sqlite
+
+# Actually send the email (requires SENDER_EMAIL / SENDER_PASSWORD)
+monthly-support-report --month 2025-06 --send
+
+# Verbose logging
+monthly-support-report --month 2025-06 --log-level DEBUG
 ```
 
-## ✅ Requirements Checklist
+Run without installing:
 
-- [x] **Control Flow & Branching**: ConditionalProcessor, LoopProcessor, SubflowRouter
-- [x] **Custom Components**: 12 reusable components (10-20 range)
-- [x] **Data Lookup & Transformation**: APILookup, inline functions, data mappers
-- [x] **Performance Optimization**: Parallel processing, vectorized operations
-- [x] **Single Flow**: One Langflow project with complete pipeline
-- [x] **EMAIL SENDING**: Custom EmailSender component **ACTUALLY SENDS EMAILS** ✅
-- [x] **Component Count**: 12 components (within 10-20 limit)
-- [x] **Correctness**: Exact output format and accurate calculations
-- [x] **Token Efficiency**: Minimal token usage with optimization strategies
-- [x] **Flow Optimization**: Smart component usage and parallelization
-- [x] **Email Format**: Correct subject line and body format
-- [x] **Email Recipient**: contact@langflow.org as specified
-- [x] **ACTUAL EMAIL DELIVERY**: Uses Gmail SMTP to send real emails ✅
+```bash
+python -m monthly_support.cli --month 2025-05
+```
+
+### Sending real email
+
+1. Copy `.env.example` to `.env` and fill in `SENDER_EMAIL` /
+   `SENDER_PASSWORD` (for Gmail: enable 2FA, then generate an
+   [App Password](https://support.google.com/accounts/answer/185833) —
+   never use your regular password).
+2. Export them (or use a tool like `python-dotenv`/`direnv` to load `.env`
+   automatically):
+   ```bash
+   export SENDER_EMAIL=your-email@gmail.com
+   export SENDER_PASSWORD=your-app-password
+   ```
+3. Run with `--send`:
+   ```bash
+   monthly-support-report --month 2025-05 --send
+   ```
+
+Without `--send`, credentials are never used and no network call is made.
+
+## Configuration
+
+All configuration is via environment variables (see `.env.example`):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SENDER_EMAIL` | — | SMTP sender address (required for `--send`) |
+| `SENDER_PASSWORD` | — | SMTP app password (required for `--send`) |
+| `MSR_DATA_DIR` | `tests/fixtures` | Directory containing `tickets.csv`/`tickets.db` |
+| `MSR_RECIPIENT_EMAIL` | `contact@langflow.org` | Report recipient |
+| `MSR_SMTP_HOST` | `smtp.gmail.com` | SMTP server |
+| `MSR_SMTP_PORT` | `465` | SMTP port (SSL) |
+| `MSR_DISCORD_USERNAME` | `SupportAnalyst` | Name used in the report subject line |
+| `MSR_LOG_LEVEL` | `INFO` | Log verbosity |
+
+## Docker
+
+```bash
+docker build -t monthly-support-report .
+docker run --rm monthly-support-report --month 2025-05
+```
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pre-commit install
+
+ruff check src tests           # lint
+ruff format src tests          # format
+mypy src                       # type-check
+pytest                         # test (97%+ coverage, see terminal output)
+```
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full workflow and
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how the pipeline is
+structured.
+
+## Project status & roadmap
+
+Current: v1.0.0 — stable CLI, full test suite, CI, Docker image.
+
+Ideas for future versions (not yet implemented; contributions welcome):
+
+- Real (non-mocked) domain-reputation provider behind the existing
+  `ReputationProvider` protocol.
+- Scheduled execution (GitHub Actions cron or a documented deployment
+  recipe) to make this genuinely "automated" rather than manually invoked.
+- Pluggable sentiment backend (e.g. a lightweight model) alongside the
+  current keyword heuristic.
+
+See [`CHANGELOG.md`](CHANGELOG.md) for release history.
+
+## Data
+
+The bundled `tests/fixtures/tickets.csv` / `tickets.db` are **synthetic
+test fixtures**, not real customer data — see
+[`tests/fixtures/DATA_CARD.md`](tests/fixtures/DATA_CARD.md).
+
+## License
+
+[MIT](LICENSE)
